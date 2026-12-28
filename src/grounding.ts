@@ -55,11 +55,22 @@ export function extractClaims(text: string): Claim[] {
   return claims;
 }
 
+/** "$14,600", "14600" and "$14,600.00" share one key. "20%" and "20" do not. */
+function numberKey(raw: string): string {
+  return `${Number(raw.replace(/[^0-9.]/g, ""))}${raw.includes("%") ? "%" : ""}`;
+}
+
+/** Every whole number in a text, so "$50" can't be found inside "$500". */
+function numbersIn(text: string): Set<string> {
+  const found = text.match(/\d+(?:,\d{3})*(?:\.\d+)?(?:\s?%)?/g) ?? [];
+  return new Set(found.map(numberKey));
+}
+
 export function checkGrounding(answer: string, sources: string[]): GroundingResult {
-  const compactSources = sources.map(compact);
+  const sourceNumbers = sources.map(numbersIn);
   const claims: GroundedClaim[] = extractClaims(answer).map((claim) => {
-    const needle = compact(claim.text);
-    const matchedSource = compactSources.findIndex((src) => src.includes(needle));
+    const wanted = numberKey(claim.text);
+    const matchedSource = sourceNumbers.findIndex((numbers) => numbers.has(wanted));
     return {
       ...claim,
       grounded: matchedSource !== -1,

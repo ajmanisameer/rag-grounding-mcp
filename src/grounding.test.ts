@@ -15,6 +15,21 @@ describe("extractClaims", () => {
 });
 
 describe("checkGrounding", () => {
+  it("does not accept a figure that is only part of a bigger one", () => {
+    expect(checkGrounding("You get $50.", ["The credit is $500."]).grounded).toBe(false);
+    expect(checkGrounding("You get $2,200.", ["The cap is $22,000."]).grounded).toBe(false);
+    expect(checkGrounding("The rate is 5%.", ["The rate is 15%."]).grounded).toBe(false);
+    expect(checkGrounding("The rate is 5%.", ["The rate is 5.5%."]).grounded).toBe(false);
+  });
+
+  it("does not mix up a percentage and an amount", () => {
+    expect(checkGrounding("You get $20.", ["The rate is 20%."]).grounded).toBe(false);
+  });
+
+  it("treats $50 and $50.00 as the same amount", () => {
+    expect(checkGrounding("You get $50.", ["The credit is $50.00."]).grounded).toBe(true);
+  });
+
   it("passes when the figure is in a source", () => {
     const r = checkGrounding("The fee is $500.", ["The annual fee is $500 per account."]);
     expect(r.grounded).toBe(true);
