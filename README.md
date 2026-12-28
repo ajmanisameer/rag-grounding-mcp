@@ -1,19 +1,24 @@
 # rag-grounding-mcp
 
-An MCP server that lets an AI agent check its own numbers against the source before it answers.
+An MCP server that lets an AI agent check its numbers before it answers.
 
-An agent reads your documents, writes an answer and sounds sure of itself. Sometimes the number in that answer isn't in any document. This server catches that, with plain code and no second model.
+```mermaid
+flowchart LR
+    A[Find sources] --> B[Write answer] --> C{Numbers in sources?}
+    C -->|yes| D[Send]
+    C -->|no| B
+```
 
-## See it work
+## Example
 
 The source says: *"Simple interest at 5% on a $1,000 balance for one year is $50."*
 
-| The agent wants to say | `check_grounding` answers |
+| The agent wrote | Result |
 | --- | --- |
-| You would earn $50. | `grounded: true` |
-| You would earn $75. | `isError: true`, and names `$75` |
+| You would earn $50. | Passes |
+| You would earn $75. | Fails, and names `$75` |
 
-`isError` matters. It tells the agent that the step failed, so it can try again or refuse.
+A failed check comes back as a tool error, so the agent knows to try again or say it doesn't know.
 
 ## The tools
 
@@ -21,11 +26,9 @@ The source says: *"Simple interest at 5% on a $1,000 balance for one year is $50
 | --- | --- |
 | `retrieve` | Finds the passages that best match a question |
 | `extract_claims` | Lists the amounts, percentages and years in a text |
-| `check_grounding` | Checks each of them against the sources, and fails if one isn't there |
+| `check_grounding` | Fails if any of them isn't in the sources |
 
-The sample documents are also available as a resource, at `corpus://sample`.
-
-## Run it
+## Try it
 
 ```bash
 npm install
@@ -33,7 +36,7 @@ npm test
 npm run build
 ```
 
-Then point your client at it. For Claude Desktop:
+Then add it to your MCP client. For Claude Desktop:
 
 ```json
 {
@@ -46,20 +49,16 @@ Then point your client at it. For Claude Desktop:
 }
 ```
 
-## Choices I made
+## Choices
 
-- **The check is code, not a model.** A figure is in the source or it isn't. A second model would cost more, be slower and add its own mistakes.
-- **Whole numbers only.** `$50` is not accepted because the source says `$500`. An earlier version got this wrong; there is a test for it now.
-- **No vector database.** Search is a small TF-IDF over documents in memory, so you can run it in a minute and see why a passage ranked where it did. For real use, swap `Retriever` for an embedding search.
+- **The check is code, not a second model.** It's instant, free and gives the same answer every time.
+- **Search is simple on purpose.** It matches words in a small sample set, so it runs without a database. For real documents, replace `Retriever`.
 
-## What it can't do
+## Limits
 
-- It doesn't see numbers written as words ("fifty dollars").
-- It can't tell if the right number is attached to the wrong rule.
-- If the source is out of date, so is the answer.
+- It doesn't read numbers written as words.
+- It can't tell if a real number is used for the wrong thing.
 
-It's a fast first check, to sit in front of a proper eval. That part is in [rag-eval-kit](https://github.com/ajmanisameer/rag-eval-kit).
+To score a whole system instead of one answer, see [rag-eval-kit](https://github.com/ajmanisameer/rag-eval-kit).
 
-## License
-
-MIT
+MIT license.
